@@ -108,10 +108,13 @@ function triggerPrint(templateId: string, thenWhatsApp = false) {
 
   window.addEventListener("afterprint", cleanup, { once: true });
 
-  // Small timeout so browser can commit the classList change before printing
-  setTimeout(() => {
-    window.print();
-  }, 80);
+  // Double requestAnimationFrame guarantees the browser has painted the active
+  // template before print is called. setTimeout(0) alone is not enough on mobile.
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      window.print();
+    });
+  });
 }
 
 export function OrderDetailPage({ orderId, navigate }: Props) {

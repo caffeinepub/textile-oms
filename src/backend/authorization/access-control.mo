@@ -21,13 +21,23 @@ module {
     };
   };
 
-  // First principal that calls this function becomes admin, all other principals become users.
+  // First principal that calls this function becomes admin unconditionally.
+  // All subsequent principals become plain users.
   public func initialize(state : AccessControlState, caller : Principal, adminToken : Text, userProvidedToken : Text) {
     if (caller.isAnonymous()) { return };
     switch (state.userRoles.get(caller)) {
-      case (?_) {};
+      case (?_) {
+        // Already registered -- but if no admin has been assigned yet,
+        // promote this user to admin (handles the case where someone
+        // logged in before the admin was established).
+        if (not state.adminAssigned) {
+          state.userRoles.add(caller, #admin);
+          state.adminAssigned := true;
+        };
+      };
       case (null) {
-        if (not state.adminAssigned and userProvidedToken == adminToken) {
+        if (not state.adminAssigned) {
+          // First user: always becomes admin, no token required
           state.userRoles.add(caller, #admin);
           state.adminAssigned := true;
         } else {

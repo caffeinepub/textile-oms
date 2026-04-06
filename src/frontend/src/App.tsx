@@ -36,6 +36,8 @@ export default function App() {
   useEffect(() => {
     if (!actor || !identity) return;
     setRoleLoading(true);
+
+    // Step 1: Register/initialize the caller (first caller becomes admin automatically)
     actor
       ._initializeAccessControlWithSecret("")
       .then(() => actor.isCallerAdmin())
@@ -44,7 +46,8 @@ export default function App() {
           setRole("admin");
           setRoleLoading(false);
         } else {
-          actor.getCallerUserProfile().then((profile) => {
+          // Not admin -- check if they have a party/supplier profile
+          return actor.getCallerUserProfile().then((profile) => {
             if (profile && profile.entityType.__kind__ === "party") {
               setRole("party");
               setUserProfile(profile);
@@ -54,13 +57,17 @@ export default function App() {
               setUserProfile(profile);
               setPage("my-dispatches");
             } else {
+              // Registered as a plain user but no role profile assigned yet
               setRole("unknown");
             }
             setRoleLoading(false);
           });
         }
       })
-      .catch(() => setRoleLoading(false));
+      .catch((err) => {
+        console.error("Auth error:", err);
+        setRoleLoading(false);
+      });
   }, [actor, identity]);
 
   const navigate = (p: AppPage, param?: bigint) => {

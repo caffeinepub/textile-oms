@@ -72,27 +72,41 @@
 }
 
 /*
-  Print templates: always rendered in DOM but positioned off-screen.
-  The .active class is added directly via DOM classList manipulation
-  (NOT via React state) right before window.print() is called.
-  This guarantees zero async delay between "make visible" and "print".
+  Print templates strategy:
+  - All .print-template elements are hidden from normal screen view (display:none)
+  - When .active is added via JS, the template becomes display:block
+  - @media print hides everything on screen and only shows .print-template.active
+  - This avoids any off-screen positioning tricks that confuse the print engine
 */
 .print-template {
-  position: fixed;
-  left: -9999px;
-  top: 0;
-  width: 210mm;
-  visibility: hidden;
-  pointer-events: none;
-  z-index: -1;
+  display: none !important;
 }
 
-/* Active template is moved on-screen and made visible */
 .print-template.active {
-  visibility: visible;
+  display: block !important;
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  z-index: 9999;
+  background: white;
 }
 
 @media print {
+  /* Hide everything on the page */
+  body > * {
+    display: none !important;
+  }
+  /* Show only the active print template */
+  .print-template.active {
+    display: block !important;
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: auto !important;
+    z-index: auto !important;
+    background: white !important;
+  }
   .print-only {
     display: block !important;
   }
@@ -104,21 +118,7 @@
     font-size: 12px;
     margin: 0;
     padding: 0;
-  }
-  /* Hide ALL print templates by default during print */
-  .print-template {
-    position: static !important;
-    left: auto !important;
-    top: auto !important;
-    width: auto !important;
-    visibility: hidden !important;
-    display: none !important;
-    z-index: auto !important;
-  }
-  /* Only the active template is shown */
-  .print-template.active {
-    display: block !important;
-    visibility: visible !important;
+    background: white !important;
   }
   .print-page {
     page-break-after: always;
